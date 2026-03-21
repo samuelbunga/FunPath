@@ -4,7 +4,7 @@ export interface Location {
   lon: number;
 }
 
-export type AlgorithmType = 'dijkstra' | 'astar';
+export type AlgorithmType = 'bfs' | 'dijkstra' | 'astar';
 
 export interface PathCoord {
   lat: number;

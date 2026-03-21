@@ -2,7 +2,7 @@ import math
 import pytest
 import networkx as nx
 
-from algorithms import dijkstra, astar, run_algorithm
+from algorithms import bfs, dijkstra, astar, run_algorithm
 
 
 # ---------------------------------------------------------------------------
@@ -51,6 +51,36 @@ def make_graph() -> nx.MultiDiGraph:
 @pytest.fixture
 def graph():
     return make_graph()
+
+
+# ---------------------------------------------------------------------------
+# BFS
+# ---------------------------------------------------------------------------
+
+class TestBFS:
+    def test_finds_path(self, graph):
+        result = bfs(graph, "A", "C")
+        assert result["found"] is True
+
+    def test_path_starts_and_ends_correctly(self, graph):
+        result = bfs(graph, "A", "C")
+        assert result["path"][0] == "A"
+        assert result["path"][-1] == "C"
+
+    def test_same_node(self, graph):
+        result = bfs(graph, "A", "A")
+        assert result["found"] is True
+        assert result["path"] == ["A"]
+
+    def test_no_path(self, graph):
+        graph.add_node("Z", x=1.0, y=1.0)
+        result = bfs(graph, "A", "Z")
+        assert result["found"] is False
+        assert result["path"] == []
+
+    def test_nodes_explored_positive(self, graph):
+        result = bfs(graph, "A", "C")
+        assert result["nodes_explored"] > 0
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +168,10 @@ def test_astar_explores_fewer_nodes_than_dijkstra(graph):
 # ---------------------------------------------------------------------------
 
 class TestRunAlgorithm:
+    def test_bfs_dispatch(self, graph):
+        result = run_algorithm(graph, "A", "C", "bfs")
+        assert result["found"] is True
+
     def test_dijkstra_dispatch(self, graph):
         result = run_algorithm(graph, "A", "C", "dijkstra")
         assert result["found"] is True
@@ -148,4 +182,4 @@ class TestRunAlgorithm:
 
     def test_unknown_algorithm_raises(self, graph):
         with pytest.raises(ValueError, match="Unknown algorithm"):
-            run_algorithm(graph, "A", "C", "bfs")
+            run_algorithm(graph, "A", "C", "dfs")
