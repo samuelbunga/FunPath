@@ -18,7 +18,7 @@ def _reconstruct_path(came_from: dict, start: Any, end: Any) -> list:
 
 def _edge_length(graph: nx.Graph, u: Any, v: Any) -> float:
     data = graph[u][v]
-    if isinstance(data, dict) and 0 in data:
+    if 0 in data:  # MultiDiGraph: data is AtlasView({edge_key: edge_attrs})
         data = data[0]
     return data.get("length", 1.0)
 
