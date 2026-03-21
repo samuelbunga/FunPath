@@ -24,7 +24,10 @@ def get_graph(lat: float, lon: float, radius_m: int = 1000) -> nx.MultiDiGraph:
 
 def nearest_node(graph: nx.MultiDiGraph, lat: float, lon: float) -> int:
     """Return the graph node closest to the given coordinates."""
-    return ox.nearest_nodes(graph, lon, lat)
+    return min(
+        graph.nodes,
+        key=lambda n: (graph.nodes[n]["y"] - lat) ** 2 + (graph.nodes[n]["x"] - lon) ** 2,
+    )
 
 
 def clear_cache() -> None:
