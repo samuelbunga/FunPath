@@ -1,4 +1,5 @@
 import math
+import threading
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -7,6 +8,30 @@ from algorithms import run_algorithm
 from graph_cache import get_graph, nearest_node
 
 app = FastAPI(title="FunPath API")
+
+# Demo pairs: (origin_lat, origin_lon, dest_lat, dest_lon, label)
+DEMO_PAIRS = [
+    (32.8884, -117.2020, 32.9177, -117.2512, "9110 Judicial Dr -> Torrey Pines"),
+]
+
+
+def _warmup():
+    for lat1, lon1, lat2, lon2, label in DEMO_PAIRS:
+        try:
+            mid_lat = (lat1 + lat2) / 2
+            mid_lon = (lon1 + lon2) / 2
+            φ1, φ2 = math.radians(lat1), math.radians(lat2)
+            a = math.sin((φ2 - φ1) / 2) ** 2 + math.cos(φ1) * math.cos(φ2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+            radius_m = max(1000, int(6_371_000 * 2 * math.asin(math.sqrt(a)) * 0.6))
+            get_graph(mid_lat, mid_lon, radius_m)
+            print(f"[warmup] Done: {label}", flush=True)
+        except Exception as e:
+            print(f"[warmup] Failed for {label}: {e}", flush=True)
+
+
+@app.on_event("startup")
+def startup():
+    threading.Thread(target=_warmup, daemon=True).start()
 
 
 class PathRequest(BaseModel):
