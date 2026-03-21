@@ -1,3 +1,5 @@
+import math
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -13,7 +15,6 @@ class PathRequest(BaseModel):
     dest_lat: float
     dest_lon: float
     algorithm: str  # "dijkstra" or "astar"
-    radius_m: int = 1000
 
 
 class PathResponse(BaseModel):
@@ -23,9 +24,20 @@ class PathResponse(BaseModel):
     total_distance: float  # meters
 
 
+def _midpoint_and_radius(lat1: float, lon1: float, lat2: float, lon2: float) -> tuple[float, float, int]:
+    mid_lat = (lat1 + lat2) / 2
+    mid_lon = (lon1 + lon2) / 2
+    φ1, φ2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((φ2 - φ1) / 2) ** 2 + math.cos(φ1) * math.cos(φ2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    dist_m = 6_371_000 * 2 * math.asin(math.sqrt(a))
+    radius_m = max(1000, int(dist_m * 0.6))
+    return mid_lat, mid_lon, radius_m
+
+
 @app.post("/api/find-path", response_model=PathResponse)
 def find_path(req: PathRequest):
-    graph = get_graph(req.origin_lat, req.origin_lon, req.radius_m)
+    mid_lat, mid_lon, radius_m = _midpoint_and_radius(req.origin_lat, req.origin_lon, req.dest_lat, req.dest_lon)
+    graph = get_graph(mid_lat, mid_lon, radius_m)
 
     start = nearest_node(graph, req.origin_lat, req.origin_lon)
     end = nearest_node(graph, req.dest_lat, req.dest_lon)
