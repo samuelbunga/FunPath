@@ -14,6 +14,7 @@ export default function AlgorithmSelector({ value, onChange }: Props) {
         value={value}
         onChange={(e) => onChange(e.target.value as AlgorithmType)}
       >
+        <option value="bfs">BFS</option>
         <option value="dijkstra">Dijkstra</option>
         <option value="astar">A*</option>
       </select>

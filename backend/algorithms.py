@@ -1,5 +1,6 @@
 import heapq
 import math
+from collections import deque
 from typing import Any
 
 import networkx as nx
@@ -33,6 +34,33 @@ def _heuristic(graph: nx.Graph, u: Any, v: Any) -> float:
     dlon = lon2 - lon1
     a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
     return 6_371_000 * 2 * math.asin(math.sqrt(a))
+
+
+def bfs(graph: nx.Graph, start: Any, end: Any) -> dict:
+    visited = {start}
+    came_from = {start: None}
+    queue = deque([start])
+    nodes_explored = 0
+
+    while queue:
+        node = queue.popleft()
+        nodes_explored += 1
+
+        if node == end:
+            path = _reconstruct_path(came_from, start, end)
+            return {"found": True, "path": path, "nodes_explored": nodes_explored, "total_distance": _path_length(graph, path)}
+
+        for neighbor in graph.neighbors(node):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                came_from[neighbor] = node
+                queue.append(neighbor)
+
+    return {"found": False, "path": [], "nodes_explored": nodes_explored, "total_distance": 0.0}
+
+
+def _path_length(graph: nx.Graph, path: list) -> float:
+    return sum(_edge_length(graph, path[i], path[i + 1]) for i in range(len(path) - 1))
 
 
 def dijkstra(graph: nx.Graph, start: Any, end: Any) -> dict:
@@ -93,6 +121,7 @@ def astar(graph: nx.Graph, start: Any, end: Any) -> dict:
 
 
 ALGORITHMS = {
+    "bfs": bfs,
     "dijkstra": dijkstra,
     "astar": astar,
 }
